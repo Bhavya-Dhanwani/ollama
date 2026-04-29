@@ -16,6 +16,14 @@ cp .env.example .env
 npm run dev
 ```
 
+Before starting the server, set a real secret in `.env`:
+
+```env
+API_SECRET_KEY=replace-this-with-a-long-random-secret
+```
+
+`API_SECRET_KEY` is compulsory. The server will not start without it, and every API request must include the same secret. Without the secret you cannot call any protected API route.
+
 Make sure Ollama is already running locally and the model exists:
 
 ```bash
@@ -25,17 +33,19 @@ ollama serve
 
 ## Authentication
 
-Send your secret key with every request:
+Send your secret key with every request. Use either the `x-api-key` header:
 
 ```http
 x-api-key: your-secret
 ```
 
-or:
+or the `Authorization` bearer token header:
 
 ```http
 Authorization: Bearer your-secret
 ```
+
+All API routes are protected. Missing, empty, or wrong secrets return `401 Unauthorized`.
 
 ## Normal Answer
 
@@ -64,6 +74,90 @@ You can also send JSON with `images` as base64 strings:
   "prompt": "Describe this",
   "images": ["base64-image-without-data-url-prefix"]
 }
+```
+
+## Client Examples
+
+Use the same secret from your server `.env` in each client request.
+
+### JavaScript
+
+```js
+const response = await fetch('http://localhost:3000/ai', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    'x-api-key': 'your-secret'
+  },
+  body: JSON.stringify({
+    prompt: 'Explain JavaScript promises in simple words'
+  })
+});
+
+const data = await response.json();
+console.log(data);
+```
+
+### Python
+
+```python
+import requests
+
+response = requests.post(
+    'http://localhost:3000/ai',
+    headers={
+        'Content-Type': 'application/json',
+        'x-api-key': 'your-secret',
+    },
+    json={
+        'prompt': 'Explain Python decorators in simple words',
+    },
+)
+
+print(response.json())
+```
+
+### PHP
+
+```php
+<?php
+
+$payload = json_encode([
+    'prompt' => 'Explain PHP arrays in simple words',
+]);
+
+$ch = curl_init('http://localhost:3000/ai');
+curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_POST => true,
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: application/json',
+        'x-api-key: your-secret',
+    ],
+    CURLOPT_POSTFIELDS => $payload,
+]);
+
+$response = curl_exec($ch);
+curl_close($ch);
+
+echo $response;
+```
+
+### Node.js
+
+```js
+const response = await fetch('http://localhost:3000/ai', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    Authorization: 'Bearer your-secret'
+  },
+  body: JSON.stringify({
+    prompt: 'Write a short product description'
+  })
+});
+
+console.log(await response.json());
 ```
 
 ## Background Job
